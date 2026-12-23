@@ -3,6 +3,7 @@
 // (che contiene le versioni degli altri progetti e blocca `supabase db push`).
 //
 // Uso (legge DATABASE_URL da .env):
+// Password con caratteri speciali: mettila in DATABASE_PASSWORD (tra apici singoli) e lasciala fuori da DATABASE_URL.
 //   npm run db:status               elenco migration applicate / da applicare
 //   npm run db:migrate              applica quelle mancanti, ognuna in una transazione
 //   npm run db:migrate -- --dry-run mostra cosa verrebbe applicato
@@ -11,11 +12,35 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import postgres from 'postgres';
 
-const url = process.env.DATABASE_URL;
-if (!url) {
-	console.error('Serve DATABASE_URL nel file .env (Supabase → Connect → Session pooler, con la password del database).');
+const rawUrl = (process.env.DATABASE_URL ?? '').trim();
+const password = process.env.DATABASE_PASSWORD;
+if (!rawUrl) {
+	console.error('Serve DATABASE_URL nel file .env (Supabase → Connect → Session pooler).');
 	process.exit(1);
 }
+// L'URL deve essere nella forma postgresql://utente@host:porta/db (senza password se usi DATABASE_PASSWORD).
+// Un # o un ? nella password dentro l'URL lo tronca: lo si riconosce dall'assenza di "@" prima dell'host.
+const m = rawUrl.match(/^(postgres(?:ql)?:\/\/)([^@/]+)@([^/?#]+)(\/[^?#]*)?(\?.*)?$/);
+if (!m) {
+	console.error('DATABASE_URL non è valido: deve essere postgresql://postgres.<project-ref>@<host>:5432/postgres.\n' + 'Se contiene la password, toglila (insieme ai due punti) e mettila in DATABASE_PASSWORD tra apici singoli.');
+	process.exit(1);
+}
+const [, scheme, userinfo, hostport, path = '/postgres', query = ''] = m;
+const user = userinfo.split(':')[0];
+if (userinfo.includes(':') && password) console.warn('⚠️  DATABASE_URL contiene ancora una password: la ignoro e uso DATABASE_PASSWORD.');
+if (!userinfo.includes(':') && !password) {
+	console.error('Manca la password: mettila in DATABASE_PASSWORD tra apici singoli.');
+	process.exit(1);
+}
+const url = password ? `${scheme}${user}@${hostport}${path}${query}` : rawUrl;
+/** Nessun messaggio deve mostrare credenziali */
+const redact = (msg: string) => {
+	let out = msg.replace(/postgres(?:ql)?:\/\/[^\s]+/g, 'postgresql://***');
+	if (password) out = out.split(password).join('***');
+	const urlPass = userinfo.includes(':') ? userinfo.slice(userinfo.indexOf(':') + 1) : '';
+	if (urlPass) out = out.split(urlPass).join('***').split(userinfo).join(user + ':***');
+	return out;
+};
 const root = new URL('../supabase/', import.meta.url);
 const cmd = process.argv[2] ?? 'status';
 const args = process.argv.slice(3);
@@ -31,7 +56,8 @@ const migrations: Mig[] = readdirSync(new URL('migrations/', root))
 		return { version, name, file, sql, checksum: createHash('sha256').update(sql).digest('hex') };
 	});
 
-const db = postgres(url, { max: 1, prepare: false, onnotice: () => {} });
+// DATABASE_PASSWORD evita di codificare nell'URL i caratteri speciali della password (# * ! = ^ ? …)
+const db = postgres(url, { max: 1, prepare: false, onnotice: () => {}, ...(password ? { password } : {}) });
 
 async function ensureTable() {
 	await db.unsafe(`
@@ -102,7 +128,7 @@ try {
 		throw new Error(`Comando sconosciuto: ${cmd} (status | migrate | rollback)`);
 	}
 } catch (e) {
-	console.error('\n✗', e instanceof Error ? e.message : e);
+	console.error('\n✗', redact(e instanceof Error ? e.message : String(e)));
 	process.exitCode = 1;
 } finally {
 	await db.end();
