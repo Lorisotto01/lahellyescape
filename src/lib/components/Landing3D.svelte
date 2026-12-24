@@ -105,10 +105,11 @@
 		addEventListener('keydown', onKey);
 		document.addEventListener('visibilitychange', onVis);
 
-		let seen = location.hash.length > 1;
+		// l'atterraggio parte solo in home: chi arriva su un'altra pagina entra subito nel contenuto
+		let seen = location.hash.length > 1 || location.pathname !== '/';
 		try {
 			seen = seen || !!sessionStorage.getItem('lahelly-volo');
-			sessionStorage.setItem('lahelly-volo', '1');
+			if (!seen) sessionStorage.setItem('lahelly-volo', '1');
 		} catch {
 			/* storage non disponibile */
 		}

@@ -1,15 +1,14 @@
 <script lang="ts">
-	import { MESI, MULT } from '#lib/data/destinations.ts';
+	import { MESI, MULT, WIKI } from '#lib/data/destinations.ts';
 	import { LODGING_SHARE } from '#lib/domain/budget.ts';
 	import type { Destination } from '#lib/domain/types.ts';
+	import { cityHref } from '#lib/nav.ts';
 	import { app } from '#lib/stores/app.svelte.ts';
 	import { art } from './art.ts';
 	import CityPhoto from './CityPhoto.svelte';
 
 	let { d }: { d: Destination } = $props();
 
-	// titoli Wikipedia non deducibili dal nome mostrato
-	const WIKI: Record<string, string> = { cusco: 'Cusco', cartagena: 'Cartagena de Indias', queenstown: 'Queenstown (Nuova Zelanda)', messico: 'Città del Messico' };
 
 	const on = $derived(app.draft.stops.some((s) => s.s === d.id));
 	const f = $derived(app.draft.budget ? app.feasible(d.id) : null);
@@ -17,9 +16,9 @@
 </script>
 
 <article class={{ 'off': f && !f.ok }}>
-	<CityPhoto query={{ name: d.n, title: WIKI[d.id], country: d.p, lat: d.lat, lon: d.lon }} alt={d.n}>{@html art(d)}</CityPhoto>
+	<div class="ph"><CityPhoto query={{ name: d.n, title: WIKI[d.id], country: d.p, lat: d.lat, lon: d.lon }} alt={d.n}>{@html art(d)}</CityPhoto></div>
 	<div>
-		<h3>{d.n}</h3>
+		<h3><a href={cityHref(d.id)}>{d.n}</a></h3>
 		<p class="soft">{d.p}, {d.lang}, {d.cur}</p>
 		<div class="mon" role="img" aria-label={'Mesi migliori: ' + d.m!.map((m) => MESI[m - 1]).join(', ')}>
 			{#each MESI as m, i (m)}<i class={{ 'on': d.m!.includes(i + 1) }}>{m[0]}</i>{/each}
@@ -34,6 +33,8 @@
 
 <style>
 	article{overflow:hidden;display:flex;flex-direction:column}
+	.ph{overflow:hidden}.ph :global(.media){transition:transform .6s ease}article:has(h3 a:hover) .ph :global(.media){transform:scale(1.04)}
+	h3 a{text-decoration:none}h3 a:hover{text-decoration:underline;text-decoration-color:var(--gold);text-underline-offset:6px;text-decoration-thickness:1px}
 	article>div:last-child{padding:16px 0 0;display:flex;flex-direction:column;gap:8px;flex:1}
 	.row{margin-top:auto;justify-content:space-between}
 	.mon{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;font-size:13px;text-align:center}.mon i{font-style:normal;color:var(--soft);border-bottom:2px solid var(--line);padding-bottom:3px}.mon .on{border-color:var(--gold);color:var(--ink);font-weight:500}
