@@ -115,4 +115,4 @@ export type Draft = {
 	prefs: string[];
 };
 
-export type CityHit = { id: string; n: string; p: string; pt?: LonLat; cc?: string };
+export type CityHit = { id: string; n: string; p: string; pt?: LonLat; cc?: string; /** nome inglese, se diverso */ alt?: string };

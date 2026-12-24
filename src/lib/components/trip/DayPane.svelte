@@ -6,6 +6,7 @@
 	import { day, eur, fmt, maps, u8 } from '#lib/domain/util.ts';
 	import { app } from '#lib/stores/app.svelte.ts';
 	import { tick } from 'svelte';
+	import CityPhoto from '../CityPhoto.svelte';
 
 	const t = $derived(app.trip);
 	const d = $derived(t.days[app.di]);
@@ -77,6 +78,9 @@
 				></span
 			>
 		</div>
+		{#key d.s}
+			<div class="hero"><CityPhoto query={{ name: c.n, country: countryLabel(c), lat: c.lat, lon: c.lon }} alt={c.n} ratio="21 / 8" /></div>
+		{/key}
 		<h3>{d.fly ? 'In viaggio verso ' + c.n : d.tema || c.n}</h3>
 		<p class="soft sm" style="margin-bottom:16px">{d.tema ? c.n + ' · ' : ''}{facts}</p>
 		{#each d.items as a, k (k + a.t + a.x)}
@@ -149,6 +153,7 @@
 	#rail button{display:flex;gap:10px;width:100%;border:0;border-left:1px solid var(--line);background:none;font-weight:400;text-align:left;align-items:center}#rail b{font:22px/1 var(--serif);min-width:1.4em}#rail [aria-current]{background:var(--card);border-left:3px solid var(--gold)}
 	#one{background:var(--card);padding:clamp(16px,3vw,34px)}
 	#one h3{font-size:clamp(28px,4vw,38px);margin:4px 0 8px}
+	.hero{margin:12px 0 14px}
 	.it{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:4px 14px;padding:16px 0;border-top:1px solid var(--line)}
 	.it>time{font:21px/1.3 var(--serif)}.it h4{margin:0;font-size:18px;font-weight:500;line-height:1.3}.it .k{color:var(--gold);font-size:14px}.it .pr{white-space:nowrap;text-align:right}
 	.acts{margin-top:18px}

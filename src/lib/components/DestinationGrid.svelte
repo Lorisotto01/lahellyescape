@@ -5,6 +5,7 @@
 	import { km } from '#lib/domain/dest.ts';
 	import { norm } from '#lib/domain/util.ts';
 	import { app } from '#lib/stores/app.svelte.ts';
+	import CityPhoto from './CityPhoto.svelte';
 	import DestinationCard from './DestinationCard.svelte';
 
 	let q = $state('');
@@ -40,7 +41,7 @@
 <section id="destinazioni" class="band">
 	<h2>Scegli le destinazioni</h2>
 	<p class="soft" style="margin-top:8px">
-		Sottolineati in oro i mesi migliori. I costi sono stime indicative al giorno per persona nello stile scelto, voli esclusi{app.draft.budget ? '; le mete fuori budget sono attenuate' : ''}.
+		Sottolineati in oro i mesi migliori. Il prezzo è una stima dell’alloggio a notte per persona nello stile scelto{app.draft.budget ? '; le mete dove viaggio e alloggio non rientrano nel budget sono attenuate' : ''}.
 	</p>
 	<div id="filters" class="row">
 		<input
@@ -70,6 +71,7 @@
 		{#each shown as d (d.id)}<DestinationCard {d} />{/each}
 		{#each others as c (c.id)}
 			<article class="oth">
+				<CityPhoto query={{ name: c.n, alt: c.alt, country: c.p, lat: c.pt?.[1], lon: c.pt?.[0] }} alt={c.n} />
 				<div>
 					<h3>{c.n}</h3>
 					<p class="soft">{c.p}</p>
@@ -89,7 +91,7 @@
 	#filters{margin:20px 0}#filters input{flex:1 1 200px}
 	#conts{display:flex;gap:6px;overflow-x:auto;padding:4px}#conts button{flex:none}
 	#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,265px),1fr));gap:clamp(20px,3vw,36px) 24px}
-	.oth{border-top:1px solid var(--gold);overflow:hidden;display:flex;flex-direction:column}
+	.oth{overflow:hidden;display:flex;flex-direction:column}
 	.oth>div{padding:16px 0 0;display:flex;flex-direction:column;gap:8px;flex:1}
 	.oth .row{margin-top:auto;justify-content:space-between}
 	.need{color:var(--hot);font-weight:500}
