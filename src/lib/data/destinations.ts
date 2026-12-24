@@ -89,3 +89,6 @@ export const STYLE_NAMES = ['Zaino in spalla', 'Tranquilla', 'Luxury'];
 /** Descrizione degli stili usata nei prompt */
 export const STILI = ['economico, zaino in spalla (massimo risparmio)', 'tranquillo, costoso il giusto', 'di lusso'];
 export const KN: Record<string, string> = { v: 'Da visitare', r: 'A tavola', e: 'La sera', t: 'Spostamento' };
+
+/** Titoli Wikipedia non deducibili dal nome mostrato (per le foto) */
+export const WIKI: Record<string, string> = { cusco: 'Cusco', cartagena: 'Cartagena de Indias', queenstown: 'Queenstown (Nuova Zelanda)', messico: 'Città del Messico' };

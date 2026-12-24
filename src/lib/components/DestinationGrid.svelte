@@ -7,12 +7,17 @@
 	import { app } from '#lib/stores/app.svelte.ts';
 	import CityPhoto from './CityPhoto.svelte';
 	import DestinationCard from './DestinationCard.svelte';
+	import StopsBar from './StopsBar.svelte';
+
+	/** Sulla pagina /destinazioni il titolo è l'h1 e si vedono subito tutte le mete */
+	let { page = false }: { page?: boolean } = $props();
 
 	let q = $state('');
 	let k = $state('');
 	let m = $state(0);
 	let o = $state(0);
-	let all = $state(false);
+	// svelte-ignore state_referenced_locally
+	let all = $state(page);
 	let citiesReady = $state(false);
 
 	const conts = ['', ...new Set(D.map((d) => d.k!))];
@@ -39,7 +44,7 @@
 </script>
 
 <section id="destinazioni" class="band">
-	<h2>Scegli le destinazioni</h2>
+	{#if page}<h1>Le destinazioni</h1>{:else}<h2>Scegli le destinazioni</h2>{/if}
 	<p class="soft" style="margin-top:8px">
 		Sottolineati in oro i mesi migliori. Il prezzo è una stima dell’alloggio a notte per persona nello stile scelto{app.draft.budget ? '; le mete dove viaggio e alloggio non rientrano nel budget sono attenuate' : ''}.
 	</p>
@@ -85,6 +90,7 @@
 		{#if !shown.length && !others.length}<p>Nessuna città trovata.</p>{/if}
 	</div>
 	{#if cut}<p style="text-align:center;margin-top:20px"><button type="button" id="more" onclick={() => (all = true)}>Mostra tutte</button></p>{/if}
+	<StopsBar />
 </section>
 
 <style>

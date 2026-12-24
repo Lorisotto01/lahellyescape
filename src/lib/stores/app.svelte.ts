@@ -1,5 +1,6 @@
 // Stato dell'app e azioni (porting dello stato globale e dell'oggetto A{} di legacy/app.js)
 import type { User } from '@supabase/supabase-js';
+import { goto } from '$app/navigation';
 import { D, FROM_DEFAULT, IATA } from '#lib/data/destinations.ts';
 import { curatedCountry, EMPTY_COSTS, feasibility, fitBudget, TOLERANCE, tripBand, type CostData, type Feasibility } from '#lib/domain/budget.ts';
 import { nearbyCities, topCities } from '#lib/domain/cities.ts';
@@ -11,6 +12,7 @@ import { AI_MESSAGES, AiClientError, httpPlanner, type City, type PlannerService
 import { loadCosts } from '#lib/services/costs.ts';
 import { supabase } from '#lib/services/supabase.ts';
 import { readLocal, SupabaseTrips, writeLocal, type TripRepository } from '#lib/services/trips.ts';
+import { tripHref } from '#lib/nav.ts';
 import { toast } from './toast.svelte.ts';
 
 export type Tab = 'giorni' | 'luoghi' | 'tavola' | 'prenota' | 'budget' | 'valigia';
@@ -44,6 +46,8 @@ class AppState {
 	costs = $state.raw<CostData>(EMPTY_COSTS);
 	user = $state<User | null>(null);
 	ready = $state(false);
+	/** true quando si sa se l'utente è collegato (sessione letta) */
+	authReady = $state(false);
 
 	ai: PlannerService = httpPlanner;
 	#repo: TripRepository | null = null;
@@ -57,7 +61,7 @@ class AppState {
 	}
 
 	get statusText() {
-		if (this.sample && this.trip?.id === this.sample) return 'Viaggio d’esempio: creane uno tuo dal modulo in alto.';
+		if (this.sample && this.trip?.id === this.sample) return 'Viaggio d’esempio: creane uno tuo da «Pianifica».';
 		if (this.mode === 'ok') return this.#dirty.size ? 'Salvataggio…' : 'Salvato nel tuo account.';
 		if (this.mode === 'err') return 'Non riesco a salvare online: le modifiche restano in questo browser.';
 		if (this.mode === 'loc') return this.user ? 'Salvato solo in questo browser.' : 'Salvato solo in questo browser: accedi per ritrovarlo ovunque.';
@@ -81,9 +85,12 @@ class AppState {
 		this.refreshCosts();
 		const db = supabase();
 		if (db) {
-			db.auth.getSession().then(({ data }) => this.#setUser(data.session?.user ?? null));
+			db.auth.getSession().then(({ data }) => {
+				this.#setUser(data.session?.user ?? null);
+				this.authReady = true;
+			});
 			db.auth.onAuthStateChange((_e, session) => this.#setUser(session?.user ?? null));
-		}
+		} else this.authReady = true;
 	}
 
 	#setUser(u: User | null) {
@@ -122,6 +129,17 @@ class AppState {
 		} catch {
 			this.mode = 'err';
 		}
+	}
+
+	/** Dopo l'eliminazione dell'account: dimentica anche i viaggi salvati in questo browser */
+	forget() {
+		this.#dirty.clear();
+		this.#gone.clear();
+		const t = build(this.draft);
+		this.sample = t.id;
+		this.trips = [t];
+		this.cur = t.id;
+		writeLocal({ trips: [], cur: null, dirty: [], gone: [] });
 	}
 
 	#local() {
@@ -325,6 +343,11 @@ class AppState {
 	}
 
 	// ---------- Il mio viaggio ----------
+	/** Apre una scheda del viaggio corrente: ogni scheda ha il suo indirizzo */
+	go(tab: Tab, id = this.trip.id) {
+		this.tab = tab;
+		return goto(tripHref(id, tab));
+	}
 	select(id: string) {
 		this.cur = id;
 		this.di = 0;
@@ -495,8 +518,8 @@ class AppState {
 		addReturn(t, ds[2], dest(c.id).n, pt(c.id) || fromPt(t));
 		fill(t, [l, ...ds]);
 		this.di = t.days.length - 3;
-		this.tab = 'giorni';
 		this.save();
+		this.go('giorni');
 		toast.show(c.n + ' aggiunta, 3 giorni', u);
 	}
 	setTripDate(v: string) {
@@ -570,6 +593,7 @@ class AppState {
 				this.trips.push(o);
 				this.cur = o.id;
 				this.save(o);
+				this.go(this.tab, o.id);
 			});
 	}
 	togglePack(i: number, ok: boolean) {
