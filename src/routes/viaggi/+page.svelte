@@ -4,7 +4,7 @@
 	import { STYLE_NAMES } from '#lib/data/destinations.ts';
 	import { day, eur, fmt, g$ } from '#lib/domain/util.ts';
 	import { download, fileName, tripDocx } from '#lib/export/docx.ts';
-	import { budgetTotal } from '#lib/export/text.ts';
+	import { budgetTotal, externalTotal } from '#lib/export/text.ts';
 	import { supabase, supabaseConfigured } from '#lib/services/supabase.ts';
 	import { app } from '#lib/stores/app.svelte.ts';
 	import { toast } from '#lib/stores/toast.svelte.ts';
@@ -65,7 +65,7 @@
 				<h3>{t.name || 'Senza nome'}</h3>
 				<p class="soft">
 					{fmt(day(t.date), { day: 'numeric', month: 'long', year: 'numeric' })} · {g$(t.days.length)} · {g$(t.ppl, 'persona', 'persone')} · da {t.from}<br />
-					Previsto {eur(budgetTotal(t))}{t.budget ? ` su un budget di ${eur(t.budget)}` : ''}
+					Voli e alloggio {eur(budgetTotal(t))}{t.budget ? ` su un budget di ${eur(t.budget)}` : ''} · a parte circa {eur(externalTotal(t))}
 				</p>
 				<div class="lk">
 					<button type="button" onclick={() => open(t)}>Apri</button>

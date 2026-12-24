@@ -1,8 +1,8 @@
 // Stato dell'app e azioni (porting dello stato globale e dell'oggetto A{} di legacy/app.js)
 import type { User } from '@supabase/supabase-js';
 import { D, FROM_DEFAULT, IATA } from '#lib/data/destinations.ts';
-import { curatedCountry, dailyAllowance, EMPTY_COSTS, feasibility, fitBudget, TOLERANCE, tripBand, type CostData, type Feasibility } from '#lib/domain/budget.ts';
-import { topCities } from '#lib/domain/cities.ts';
+import { curatedCountry, EMPTY_COSTS, feasibility, fitBudget, TOLERANCE, tripBand, type CostData, type Feasibility } from '#lib/domain/budget.ts';
+import { nearbyCities, topCities } from '#lib/domain/cities.ts';
 import { countryLabel, dest, fromPt, inf, km, offOf, pt } from '#lib/domain/dest.ts';
 import { addReturn, arrive, autoStops, build, estimate, fill, fix, newDays, sortD } from '#lib/domain/plan.ts';
 import type { CityHit, Day, Draft, Item, Stop, Trip, TripStatus } from '#lib/domain/types.ts';
@@ -251,15 +251,32 @@ class AppState {
 				r = n - q * pick.length;
 			return pick.map((s, i) => ({ s, n: q + (i < r ? 1 : 0) }));
 		}
-		// con budget basso si preferiscono le mete con costo tipico dentro al budget
+		// 1) mete curate con costo tipico dentro al budget (le «classiche» della pagina)
 		const typOk = (id: string) => !d.budget || this.feasible(id).typ <= d.budget + TOLERANCE;
-		let s = autoStops(d.date, n, d.fp, (id) => okBudget(id) && typOk(id));
-		if (!s.length) s = autoStops(d.date, n, d.fp, okBudget);
-		if (!s.length) {
-			const cheapest = D.map((x) => this.feasible(x.id)).sort((a, b) => a.need - b.need)[0];
-			return `Con ${d.budget.toLocaleString('it-IT')} € non ci sta nessuna meta per ${g$(n)}: ne servono almeno ${cheapest.need.toLocaleString('it-IT')}. Prova con meno giorni o meno persone.`;
+		const s = autoStops(d.date, n, d.fp, (id) => okBudget(id) && typOk(id));
+		if (s.length) return s;
+		// 2) tutte le città reali: vicine ed economiche comprese (Italia, treni e bus), in ordine di popolazione
+		const lim = n <= 4 ? 3300 : n <= 7 ? 6500 : n <= 10 ? 10500 : 2e4;
+		const cands = [...D.map((x) => x.id), ...nearbyCities(d.fp, 60, lim, 250).map((c) => c.id)];
+		const fits = cands.map((id) => ({ id, f: this.feasible(id) })).filter((x) => x.f.ok);
+		if (fits.length) {
+			// preferisce quelle col costo tipico nel budget; tra le prime scelte una a caso per variare le proposte
+			const comfy = fits.filter((x) => x.f.typ <= d.budget + TOLERANCE);
+			const pool = (comfy.length ? comfy : fits.sort((a, b) => a.f.min - b.f.min)).slice(0, 8);
+			const pick = pool[Math.floor(Math.random() * pool.length)];
+			return [{ s: pick.id, n }];
 		}
-		return s;
+		// 3) niente da nessuna parte: cifra minima reale e, se aiuta, lo stile più economico
+		const cheapest = cands.map((id) => ({ id, f: this.feasible(id) })).sort((a, b) => a.f.need - b.f.need)[0];
+		let tip = 'Prova con meno giorni o meno persone.';
+		if (d.style > 0) {
+			const was = d.style;
+			d.style = 0;
+			const cheapZaino = cands.some((id) => this.feasible(id).ok);
+			d.style = was;
+			if (cheapZaino) tip = 'Con «Zaino in spalla» invece ci stai: prova a cambiare tipo di vacanza.';
+		}
+		return `Con ${d.budget.toLocaleString('it-IT')} € per ${g$(n)} non ci sta nessuna meta: la più economica (${dest(cheapest.id).n}) chiede almeno ${cheapest.f.need.toLocaleString('it-IT')} €. ${tip}`;
 	}
 
 	make(): boolean {
@@ -285,7 +302,7 @@ class AppState {
 			const total = this.draftBand;
 			if (bad) return toast.show(bad.message), false;
 			if (total && total.min > d.budget + TOLERANCE)
-				return toast.show(`Per queste tappe ti servono almeno ${(Math.ceil(total.min / 50) * 50).toLocaleString('it-IT')} €: togli qualche giorno o una tappa`), false;
+				return toast.show(`Per queste tappe, tra viaggio e alloggio, ti servono almeno ${(Math.ceil(total.min / 50) * 50).toLocaleString('it-IT')} €: togli qualche giorno o una tappa`), false;
 		}
 		if (this.sample) {
 			this.trips = this.trips.filter((t) => t.id !== this.sample);
@@ -302,7 +319,7 @@ class AppState {
 		this.di = 0;
 		this.ed = -1;
 		this.save(live);
-		if (!fit.ok && fit.suggestion) toast.show(`Sfori di circa ${Math.round(fit.over)} €: ${fit.suggestion}`);
+		if (!fit.ok && fit.suggestion) toast.show(`Voli e alloggio sforano di circa ${Math.round(fit.over)} €: ${fit.suggestion}`);
 		this.enrich(live);
 		return true;
 	}
@@ -347,7 +364,7 @@ class AppState {
 		const u = this.back();
 		const r = fitBudget(t, this.costs, this.fromCc);
 		this.save();
-		toast.show(r.ok ? (r.changes.length ? `Rientrato nel budget: ${r.changes.length} modifiche` : 'Sei già nel budget') : `Sfori ancora di ${Math.round(r.over)} €: ${r.suggestion}`, u);
+		toast.show(r.ok ? (r.changes.length ? 'Rientrato nel budget: ' + r.changes.join(', ').toLowerCase() : 'Voli e alloggio sono già nel budget') : `Voli e alloggio sforano ancora di ${Math.round(r.over)} €: ${r.suggestion}`, u);
 	}
 
 	setBudget(v: number) {
@@ -617,7 +634,7 @@ class AppState {
 								style: T0.style,
 								days: part.map((x) => ({ date: iso(day(T0.date, T0.days.indexOf(x))), ...(x.a != null ? { a: x.a } : {}), ...(x.b != null ? { b: x.b } : {}) })),
 								used: used.slice(-110),
-								allowance: dailyAllowance(T0, this.costs, this.fromCc)
+								allowance: null // cibo e attività sono fuori dal budget: si scelgono in base allo stile
 							},
 							ctl.signal
 						);
@@ -650,7 +667,7 @@ class AppState {
 		if (T2?.budget) {
 			const f = fitBudget(T2, this.costs, this.fromCc);
 			this.save(T2);
-			if (!f.ok && f.suggestion && !err) return toast.show(`Programma completo, ma sfori di circa ${Math.round(f.over)} €: ${f.suggestion}`);
+			if (!f.ok && f.suggestion && !err) return toast.show(`Programma completo, ma voli e alloggio sforano di circa ${Math.round(f.over)} €: ${f.suggestion}`);
 		}
 		if (err) toast.show(AI_MESSAGES[(err as AiClientError).code] ?? AI_MESSAGES.upstream);
 		else toast.show(ok ? 'Programma completo con luoghi reali' : 'Qualche giorno è rimasto con le idee di base: puoi riprovare');

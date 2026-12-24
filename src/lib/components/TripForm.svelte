@@ -68,7 +68,7 @@
 <form id="form" onsubmit={submit} novalidate>
 	<div class="budget">
 		<label class="big-field"
-			>Quanto vuoi spendere in tutto?<span class="soft sm">Euro per tutto il gruppo, voli inclusi</span>
+			>Quanto vuoi spendere tra viaggio e alloggio?<span class="soft sm">Euro per tutto il gruppo: voli o treni e notti. Cibo e attività li stimiamo a parte</span>
 			<span class="money"
 				><input id="f-budget" inputmode="numeric" placeholder="1500" value={budgetText} oninput={(e) => setBudget(e.currentTarget.value)} aria-describedby="f-reach" required /><b
 					>€</b
@@ -164,7 +164,7 @@
 		{#if auto}
 			{n > 0 ? g$(n) + '. Le tappe le scelgo io in base a budget, stagione, durata e distanza.' : 'La data di ritorno viene prima della partenza.'}
 		{:else if band}
-			Costo stimato per queste tappe: da {eur(band.min)} a {eur(band.max)}, tipico {eur(band.typ)}{app.draft.budget
+			Viaggio e alloggio per queste tappe: da {eur(band.min)} a {eur(band.max)}, tipico {eur(band.typ)}{app.draft.budget
 				? band.min > app.draft.budget + TOLERANCE
 					? ` — oltre il budget di ${eur(band.min - app.draft.budget)}.`
 					: band.typ > app.draft.budget + TOLERANCE

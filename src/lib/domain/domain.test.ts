@@ -3,7 +3,7 @@ import { FROM_DEFAULT } from '#lib/data/destinations.ts';
 import { regionOf } from '#lib/data/regions.ts';
 import { autoStops, build, estimate, fill } from './plan.ts';
 import { feasibility, fitBudget, tripBand, TOLERANCE } from './budget.ts';
-import { parseCities, setCities, find } from './cities.ts';
+import { nearbyCities, parseCities, setCities, find } from './cities.ts';
 import { stopsOf } from './dest.ts';
 import { diff, hh, hr } from './util.ts';
 
@@ -90,7 +90,7 @@ describe('budget a fasce', () => {
 		const tiny = build({ ...base, stops: [{ s: 'parigi', n: 5 }], budget: 300 });
 		const r2 = fitBudget(tiny);
 		expect(r2.ok).toBe(false);
-		expect(r2.suggestion).toMatch(/giorn|meta/);
+		expect(r2.suggestion).toMatch(/Zaino|nott|meta/);
 	});
 });
 
@@ -105,5 +105,28 @@ describe('città e regioni', () => {
 		expect(regionOf('IT')).toBe('eu-s');
 		expect(regionOf('JP')).toBe('as-e');
 		expect(regionOf('TZ')).toBe('af-e');
+	});
+});
+
+describe('budget basso, mete vicine', () => {
+	it('con 200 € per 1 notte in 2 da Roma c’è almeno una città italiana raggiungibile in treno', () => {
+		setCities(parseCities('nome;paese;lat;lon;altro\nNapoli;IT;40.85;14.27;\nFirenze;IT;43.77;11.25;\nOrvieto;IT;42.72;12.11;\n'));
+		const roma = FROM_DEFAULT.Roma;
+		const near = nearbyCities(roma, 60, 3300);
+		expect(near.map((c) => c.n)).toEqual(['Napoli', 'Firenze', 'Orvieto']);
+		const zaino = near.filter((c) => feasibility(c.id, 2, 200, roma, 2, 0).ok);
+		expect(zaino.length).toBeGreaterThan(0);
+	});
+	it('una notte conta un solo alloggio', () => {
+		const b2 = tripBand(FROM_DEFAULT.Roma, [{ s: 'lisbona', n: 2 }], 1, 1).lodging.typ;
+		const b3 = tripBand(FROM_DEFAULT.Roma, [{ s: 'lisbona', n: 3 }], 1, 1).lodging.typ;
+		// 2 giorni = 1 notte, 3 giorni = 2 notti: ogni notte vale il 45% del costo giornaliero
+		expect(Math.round(b2)).toBe(Math.round(95 * 0.45));
+		expect(Math.round(b3)).toBe(Math.round(95 * 0.45 * 2));
+	});
+	it('il budget conta solo voli e alloggio, il resto è stimato a parte', () => {
+		const b = tripBand(FROM_DEFAULT.Roma, [{ s: 'lisbona', n: 4 }], 2, 1);
+		expect(Math.round(b.total.typ)).toBe(Math.round(b.flights.typ + b.lodging.typ));
+		expect(b.extras.typ).toBeGreaterThan(0);
 	});
 });

@@ -2,7 +2,7 @@
 import type { Trip } from '#lib/domain/types.ts';
 import { day, eur, fmt, g$ } from '#lib/domain/util.ts';
 import { KN } from '#lib/data/destinations.ts';
-import { budgetRows, budgetTotal, dayTheme, dayTitle } from './text.ts';
+import { budgetRows, budgetTotal, dayTheme, dayTitle, externalTotal } from './text.ts';
 
 const WINE = '6D1238',
 	GOLD = 'A5773A',
@@ -63,13 +63,11 @@ export async function tripDocx(t: Trip): Promise<Blob> {
 	});
 
 	const rows = budgetRows(t);
-	children.push(
-		rule(),
-		new Paragraph({ heading: HeadingLevel.HEADING_2, spacing: { after: 120 }, children: [p('Budget previsto', { color: WINE, size: 32, font: serif })] }),
+	const table = (list: typeof rows, label: string, total: number) =>
 		new Table({
 			width: { size: 100, type: WidthType.PERCENTAGE },
 			rows: [
-				...rows.map(
+				...list.map(
 					(r) =>
 						new TableRow({
 							children: [
@@ -80,14 +78,22 @@ export async function tripDocx(t: Trip): Promise<Blob> {
 				),
 				new TableRow({
 					children: [
-						new TableCell({ children: [new Paragraph({ children: [p('Totale', { bold: true, size: 22 })] })] }),
-						new TableCell({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [p(eur(budgetTotal(t)), { bold: true, size: 22, color: WINE })] })] })
+						new TableCell({ children: [new Paragraph({ children: [p(label, { bold: true, size: 22 })] })] }),
+						new TableCell({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [p(eur(total), { bold: true, size: 22, color: WINE })] })] })
 					]
 				})
 			]
-		})
+		});
+	children.push(
+		rule(),
+		new Paragraph({ heading: HeadingLevel.HEADING_2, spacing: { after: 120 }, children: [p('Budget: voli e alloggio', { color: WINE, size: 32, font: serif })] }),
+		table(rows.filter((r) => r.inBudget), 'Totale nel budget', budgetTotal(t))
 	);
-	if (t.budget) children.push(new Paragraph({ spacing: { before: 120 }, children: [p(`Budget indicato: ${eur(t.budget)}, voli inclusi.`, { color: SOFT, size: 20 })] }));
+	if (t.budget) children.push(new Paragraph({ spacing: { before: 120 }, children: [p(`Budget indicato per voli e alloggio: ${eur(t.budget)}.`, { color: SOFT, size: 20 })] }));
+	children.push(
+		new Paragraph({ heading: HeadingLevel.HEADING_3, spacing: { before: 200, after: 100 }, children: [p('A parte (stima)', { color: WINE, size: 26, font: serif })] }),
+		table(rows.filter((r) => !r.inBudget), 'Totale a parte', externalTotal(t))
+	);
 	children.push(
 		new Paragraph({ heading: HeadingLevel.HEADING_2, spacing: { before: 280, after: 120 }, children: [p('Valigia', { color: WINE, size: 32, font: serif })] }),
 		...t.pack.map((x) => new Paragraph({ children: [p((x.ok ? '☑ ' : '☐ ') + x.x, { size: 20 })] })),

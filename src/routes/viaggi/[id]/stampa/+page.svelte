@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import { KN } from '#lib/data/destinations.ts';
 	import { day, eur, fmt, g$ } from '#lib/domain/util.ts';
-	import { budgetRows, budgetTotal, dayTheme, dayTitle } from '#lib/export/text.ts';
+	import { budgetRows, budgetTotal, dayTheme, dayTitle, externalTotal } from '#lib/export/text.ts';
 	import { app } from '#lib/stores/app.svelte.ts';
 	import { onMount } from 'svelte';
 
@@ -53,14 +53,21 @@
 			</section>
 		{/each}
 		<section class="day">
-			<h2>Budget previsto</h2>
+			<h2>Budget: voli e alloggio</h2>
 			<table>
 				<tbody>
-					{#each budgetRows(t) as r (r.k)}<tr><td>{r.n}</td><td>{eur(r.p)}</td></tr>{/each}
-					<tr class="tot"><td>Totale</td><td>{eur(budgetTotal(t))}</td></tr>
+					{#each budgetRows(t).filter((r) => r.inBudget) as r (r.k)}<tr><td>{r.n}</td><td>{eur(r.p)}</td></tr>{/each}
+					<tr class="tot"><td>Totale nel budget</td><td>{eur(budgetTotal(t))}</td></tr>
 				</tbody>
 			</table>
-			{#if t.budget}<p class="when">Budget indicato: {eur(t.budget)}, voli inclusi.</p>{/if}
+			{#if t.budget}<p class="when">Budget indicato per voli e alloggio: {eur(t.budget)}.</p>{/if}
+			<h2 style="font-size:22px;margin-top:18px">A parte (stima)</h2>
+			<table>
+				<tbody>
+					{#each budgetRows(t).filter((r) => !r.inBudget) as r (r.k)}<tr><td>{r.n}</td><td>{eur(r.p)}</td></tr>{/each}
+					<tr class="tot"><td>Totale a parte</td><td>{eur(externalTotal(t))}</td></tr>
+				</tbody>
+			</table>
 		</section>
 		<section class="day">
 			<h2>Valigia</h2>

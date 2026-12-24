@@ -79,6 +79,10 @@ const BAND_FACTORS: [number, number][] = [[0.75, 1.35], [0.75, 1.4], [0.8, 1.6]]
 
 /** Stima di un volo di sola andata a persona con il modello a distanza dell'app */
 const legCost = (k: number) => (k > 600 ? 40 + 0.045 * k : 10 + 0.1 * k);
+/** Treno o bus di sola andata a persona (tratte fino a 600 km): dal regionale all'alta velocità */
+const groundCost = (k: number) => 6 + 0.06 * k;
+/** Quota del costo giornaliero che è alloggio: l'ultimo giorno non si dorme fuori */
+export const LODGING_SHARE = 0.45;
 
 /** Volo andata e ritorno a persona tra due punti */
 export function flightBand(from: LonLat, toId: string, style: number, data: CostData = EMPTY_COSTS, fromCc?: string): Band {
@@ -89,12 +93,20 @@ export function flightBand(from: LonLat, toId: string, style: number, data: Cost
 	const seen = data.originIata && iata ? data.flightBands.get(`${data.originIata.toUpperCase()}:${iata.toUpperCase()}`) : undefined;
 	const lux = style === 2 ? 2 : 1;
 	if (seen) return mulB(seen, lux);
-	if (k <= 600) return mulB(band(legCost(k) * 2, 0.8, 1.5), 1); // treno/bus o volo breve
+	if (k <= 600) return band(groundCost(k) * 2, 0.6, 1.8); // treno o bus: regionale (min) – alta velocità (max)
 	const cal = data.calibration.get(`${regionOf(fromCc ?? 'IT')}:${regionOf(countryOf(toId))}`) ?? 1;
 	return mulB(band(legCost(k) * 2 * cal, 0.7, 1.6), lux);
 }
 
-/** Costo complessivo di un viaggio con le tappe indicate, per tutte le persone */
+/** Voci che rientrano nel budget indicato: solo voli (o treni) e alloggio */
+export const IN_BUDGET = ['volo', 'letto'] as const;
+/** Voci stimate a parte, fuori dal budget */
+export const EXTERNAL = ['cibo', 'mezzi', 'att', 'extra'] as const;
+
+/**
+ * Costi di un viaggio per tutte le persone.
+ * `total` = voli + alloggio (ciò che conta per il budget); `extras` = cibo, trasporti sul posto ed extra, stimati a parte.
+ */
 export function tripBand(fp: LonLat, stops: Stop[], ppl: number, style: number, data: CostData = EMPTY_COSTS, info?: Trip['info'], fromCc?: string) {
 	// voli: andata verso la prima tappa, spostamenti tra tappe, ritorno dall'ultima (metà A/R per tratta)
 	const pts: (LonLat | null)[] = [fp, ...stops.map((s) => pt(s.s))];
@@ -109,14 +121,18 @@ export function tripBand(fp: LonLat, stops: Stop[], ppl: number, style: number, 
 		flights = addB(flights, mulB(flightBand(fp, stops[stops.length - 1].s, style, data, fromCc), 0.5));
 	}
 	flights = mulB(flights, ppl);
-	const stay = stops.reduce((s, st) => addB(s, mulB(dailyCost(st.s, style, data, info), st.n * ppl)), ZERO);
-	const total = addB(flights, stay);
-	return { flights, stay, total };
+	// alloggio: notti = giorni − 1 (l'ultimo giorno non si dorme fuori)
+	let lodging = stops.reduce((s, st) => addB(s, mulB(dailyCost(st.s, style, data, info), LODGING_SHARE * st.n * ppl)), ZERO);
+	if (stops.length) lodging = addB(lodging, mulB(dailyCost(stops[stops.length - 1].s, style, data, info), -LODGING_SHARE * ppl));
+	// a parte: cibo, trasporti sul posto, attività ed extra per ogni giorno
+	const extras = stops.reduce((s, st) => addB(s, mulB(dailyCost(st.s, style, data, info), (1 - LODGING_SHARE) * st.n * ppl)), ZERO);
+	const total = addB(flights, lodging);
+	return { flights, lodging, extras, total };
 }
 
 export type Feasibility = { ok: boolean; min: number; typ: number; need: number; message: string };
 
-/** La meta rientra nel budget? `need` è la cifra minima arrotondata ai 50 € */
+/** La meta rientra nel budget (voli + alloggio)? `need` è la cifra minima arrotondata ai 50 € */
 export function feasibility(id: string, days: number, budget: number, fp: LonLat, ppl: number, style: number, data: CostData = EMPTY_COSTS, fromCc?: string): Feasibility {
 	const b = tripBand(fp, [{ s: id, n: Math.max(1, days) }], ppl, style, data, undefined, fromCc).total;
 	const need = ceilTo(b.min);
@@ -127,116 +143,68 @@ export function feasibility(id: string, days: number, budget: number, fp: LonLat
 		min: b.min,
 		typ: b.typ,
 		need,
-		message: ok ? '' : `No, ciccio: per ${n} ti servono almeno ${need.toLocaleString('it-IT')} €`
+		message: ok ? '' : `No, ciccio: per ${n} tra viaggio e alloggio ti servono almeno ${need.toLocaleString('it-IT')} €`
 	};
 }
 
-/** Ripartizione prevista del budget di un viaggio (sostituisce estimate() quando c'è un budget) */
+/** Ripartizione prevista: voli e alloggio (nel budget) + cibo, trasporti sul posto, attività, extra (a parte) */
 export function plannedBreakdown(t: Trip, data: CostData = EMPTY_COSTS, fromCc?: string) {
 	const S = stopsOf(t);
 	const tb = tripBand(fromPt(t), S.map((s) => ({ s: s.s, n: s.n })), t.ppl, t.style, data, t.info, fromCc);
 	const items = (f: (k: string) => boolean) => t.days.reduce((s, d) => s + d.items.reduce((a, i) => a + (f(i.k) ? +i.c || 0 : 0), 0), 0) * t.ppl;
-	const stayTyp = tb.stay.typ;
+	const ex = tb.extras.typ; // giornaliero non-alloggio: cibo 30, trasporti 10, extra 15 su 55
 	return {
 		volo: round(tb.flights.typ),
-		letto: round(stayTyp * 0.45),
-		cibo: round(Math.max(items((k) => k === 'r') + 10 * (MULT[t.style] ?? 1) * t.days.length * t.ppl, stayTyp * 0.2)),
-		mezzi: round(stayTyp * 0.1),
+		letto: round(tb.lodging.typ),
+		cibo: round(Math.max(items((k) => k === 'r') + 10 * (MULT[t.style] ?? 1) * t.days.length * t.ppl, (ex * 30) / 55)),
+		mezzi: round((ex * 10) / 55),
 		att: round(items((k) => k !== 'r' && k !== 't')),
-		extra: round(stayTyp * 0.08)
+		extra: round((ex * 8) / 55)
 	};
 }
 
 export const totalOf = (b: Record<string, number>) => Object.values(b).reduce((s, x) => s + x, 0);
+/** Totale che conta per il budget: voli + alloggio */
+export const budgetScope = (b: Record<string, number>) => IN_BUDGET.reduce((s, k) => s + (b[k] ?? 0), 0);
+export const externalScope = (b: Record<string, number>) => EXTERNAL.reduce((s, k) => s + (b[k] ?? 0), 0);
 
 export type FitResult = { ok: boolean; total: number; over: number; changes: string[]; suggestion?: string };
 
 /**
- * Riporta il viaggio entro budget + TOLERANCE.
- * Ordine: (1) alloggio ed extra alla fascia minima, (2) attività care → idee gratuite,
- * (3) ristoranti cari → tavole economiche, (4) se non basta suggerisce meno giorni.
+ * Riporta voli + alloggio entro budget + TOLERANCE: l'alloggio scende alla fascia più economica;
+ * se non basta suggerisce meno giorni o una meta più vicina. Cibo e attività sono a parte e non si toccano.
  */
 export function fitBudget(t: Trip, data: CostData = EMPTY_COSTS, fromCc?: string): FitResult {
 	const changes: string[] = [];
 	const limit = (t.budget ?? 0) + TOLERANCE;
-	let b = plannedBreakdown(t, data, fromCc);
-	// fascia minima di alloggio ed extra, una volta scelta, resta valida nei ricalcoli successivi
-	let floor: { letto: number; extra: number } | null = null;
-	const apply = () => {
-		b = plannedBreakdown(t, data, fromCc);
-		if (floor) Object.assign(b, floor);
+	const b = plannedBreakdown(t, data, fromCc);
+	const set = () => {
 		for (const k in b) t.bud[k] = { p: b[k as keyof typeof b], s: t.bud[k]?.s ?? 0 };
 	};
-	apply();
-	if (!t.budget) return { ok: true, total: totalOf(b), over: 0, changes };
-	const over = () => totalOf(b) - limit;
-
-	const pricey = (k: (kind: string) => boolean) =>
-		t.days
-			.flatMap((d: Day) => d.items.filter((i) => k(i.k) && !i.me && (i.c || 0) > 0).map((i) => ({ d, i })))
-			.sort((a, b) => (b.i.c || 0) - (a.i.c || 0));
-
-	// 1) prima alloggio ed extra alla fascia minima: il programma con i luoghi reali resta intatto
-	if (over() > 0) {
+	set();
+	if (!t.budget) return { ok: true, total: budgetScope(b), over: 0, changes };
+	if (budgetScope(b) > limit) {
 		const S = stopsOf(t);
 		const tb = tripBand(fromPt(t), S.map((s) => ({ s: s.s, n: s.n })), t.ppl, t.style, data, t.info, fromCc);
-		const lettoMin = round(tb.stay.min * 0.45),
-			extraMin = round(tb.stay.min * 0.04);
-		if (lettoMin < b.letto || extraMin < b.extra) {
-			floor = { letto: lettoMin, extra: extraMin };
-			apply();
-			changes.push('Alloggio ed extra portati alla fascia più economica');
+		const lettoMin = round(tb.lodging.min);
+		if (lettoMin < b.letto) {
+			b.letto = lettoMin;
+			set();
+			changes.push('Alloggio portato alla fascia più economica');
 		}
 	}
-	// 2) poi attività a pagamento → alternative gratuite (passeggiate, belvedere, quartieri)
-	for (const { d, i } of pricey((k) => k === 'v' || k === 'e')) {
-		if (over() <= 0) break;
-		const was = i.x;
-		i.x = i.k === 'e' ? 'Passeggiata serale illuminata' : 'Centro storico a piedi';
-		i.q = i.k === 'e' ? 'cosa vedere di sera' : 'centro storico';
-		i.g = 1;
-		i.n = `Al posto di «${was}», per restare nel budget`;
-		i.c = 0;
-		delete i.w;
-		sortD(d);
-		changes.push(`Sostituita «${was}» con un'alternativa gratuita`);
-		apply();
-	}
-	// 3) infine ristoranti cari → tavola economica
-	const m = MULT[t.style] ?? 1;
-	for (const { i } of pricey((k) => k === 'r')) {
-		if (over() <= 0) break;
-		const cheap = Math.round(12 * Math.min(1, m));
-		if ((i.c || 0) <= cheap) continue;
-		const was = i.x;
-		i.x = 'Street food o osteria di quartiere';
-		i.q = 'ristoranti locali economici';
-		i.g = 1;
-		i.n = `Al posto di «${was}», per restare nel budget`;
-		i.c = cheap;
-		changes.push(`Sostituito «${was}» con una tavola economica`);
-		apply();
-	}
-	const total = totalOf(b);
+	const total = budgetScope(b);
 	const left = total - limit;
 	if (left <= 0) return { ok: true, total, over: 0, changes };
-	const perDay = (total - b.volo) / Math.max(1, t.days.length);
-	const cut = Math.ceil(left / Math.max(1, perDay));
+	const nights = Math.max(1, t.days.length - 1);
+	const perNight = b.letto / nights;
+	const cut = perNight > 0 ? Math.ceil(left / perNight) : t.days.length;
 	return {
 		ok: false,
 		total,
 		over: left,
 		changes,
-		suggestion: cut < t.days.length ? `Togli ${cut === 1 ? 'un giorno' : cut + ' giorni'} o scegli una meta più economica` : 'Scegli una meta più vicina o più economica'
+		suggestion:
+			t.style > 0 ? 'Con «Zaino in spalla» l’alloggio costa meno: prova a cambiare tipo di vacanza' : cut < nights ? `Togli ${cut === 1 ? 'una notte' : cut + ' notti'} o scegli una meta più vicina` : 'Scegli una meta più vicina'
 	};
 }
-
-/** Tetto di spesa giornaliero a persona per attività e cibo, da passare alla generazione AI */
-export function dailyAllowance(t: Trip, data: CostData = EMPTY_COSTS, fromCc?: string) {
-	if (!t.budget) return null;
-	const b = plannedBreakdown(t, data, fromCc);
-	const fixed = b.volo + b.letto + b.mezzi + b.extra;
-	const free = t.budget + TOLERANCE - fixed;
-	return Math.max(0, Math.floor(free / Math.max(1, t.days.length * t.ppl)));
-}
-
