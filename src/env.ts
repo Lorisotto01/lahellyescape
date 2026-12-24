@@ -40,8 +40,8 @@ export const variables = defineEnvVars({
 	},
 	PUBLIC_POWERED_BY_URL: {
 		public: true,
-		schema: url,
-		description: 'Link di «powered by sottolab» nel footer'
+		schema: (v) => url(v) ?? 'https://sottolab.it',
+		description: 'Link a sottolab nella sezione di ringraziamento e nel footer'
 	},
 	OVERPASS_URLS: {
 		schema: (v) => optional(v) ?? 'https://overpass-api.de/api/interpreter,https://overpass.kumi.systems/api/interpreter,https://overpass.private.coffee/api/interpreter',

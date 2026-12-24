@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { PUBLIC_POWERED_BY_URL } from '$app/env/public';
 	import { landing } from '#lib/stores/landing.svelte.ts';
+	import Thanks from './Thanks.svelte';
 </script>
 
 <footer class="band">
+	<Thanks />
 	<div class="row">
 		<div>
 			<b>LaHellyEscape</b><br />
@@ -17,7 +19,7 @@
 	<div class="row legal">
 		<p class="sm"><a href="/privacy">Privacy e cookie</a> · Luoghi e orari © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">contributori OpenStreetMap</a></p>
 		<p class="sm">
-			powered by {#if PUBLIC_POWERED_BY_URL}<a href={PUBLIC_POWERED_BY_URL} target="_blank" rel="noopener">sottolab</a>{:else}sottolab{/if}
+			powered by <a href={PUBLIC_POWERED_BY_URL} target="_blank" rel="noopener">sottolab</a>
 		</p>
 	</div>
 </footer>
