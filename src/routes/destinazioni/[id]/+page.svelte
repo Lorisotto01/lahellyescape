@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { art } from '#lib/components/art.ts';
 	import CityPhoto from '#lib/components/CityPhoto.svelte';
-	import { D, MESI, MULT, RIST, STYLE_NAMES, WIKI } from '#lib/data/destinations.ts';
+	import { D, MESI, MULT, RIST, PHOTO, STYLE_NAMES, WIKI } from '#lib/data/destinations.ts';
 	import { LODGING_SHARE } from '#lib/domain/budget.ts';
 	import { eur } from '#lib/domain/util.ts';
 	import { app } from '#lib/stores/app.svelte.ts';
@@ -41,7 +41,7 @@
 				<a class="btn" href="/destinazioni">Altre mete</a>
 			</div>
 		</div>
-		<CityPhoto query={{ name: d.n, title: WIKI[d.id], country: d.p, lat: d.lat, lon: d.lon }} alt={d.n} ratio="4 / 3">{@html art(d)}</CityPhoto>
+		<CityPhoto query={{ name: d.n, title: WIKI[d.id], file: PHOTO[d.id], country: d.p, lat: d.lat, lon: d.lon }} alt={d.n} ratio="4 / 3">{@html art(d)}</CityPhoto>
 	</header>
 
 	<section class="band facts">

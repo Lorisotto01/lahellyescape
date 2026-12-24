@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { MESI, MULT, WIKI } from '#lib/data/destinations.ts';
+	import { MESI, MULT, PHOTO, WIKI } from '#lib/data/destinations.ts';
 	import { LODGING_SHARE } from '#lib/domain/budget.ts';
 	import type { Destination } from '#lib/domain/types.ts';
 	import { cityHref } from '#lib/nav.ts';
@@ -16,7 +16,7 @@
 </script>
 
 <article class={{ 'off': f && !f.ok }}>
-	<div class="ph"><CityPhoto query={{ name: d.n, title: WIKI[d.id], country: d.p, lat: d.lat, lon: d.lon }} alt={d.n}>{@html art(d)}</CityPhoto></div>
+	<div class="ph"><CityPhoto query={{ name: d.n, title: WIKI[d.id], file: PHOTO[d.id], country: d.p, lat: d.lat, lon: d.lon }} alt={d.n}>{@html art(d)}</CityPhoto></div>
 	<div>
 		<h3><a href={cityHref(d.id)}>{d.n}</a></h3>
 		<p class="soft">{d.p}, {d.lang}, {d.cur}</p>

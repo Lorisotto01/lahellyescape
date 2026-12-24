@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Giorno per giorno (porting di rRail + rOne)
-	import { KN } from '#lib/data/destinations.ts';
+	import { KN, PHOTO } from '#lib/data/destinations.ts';
 	import { countryLabel, inf, offs, stopsOf } from '#lib/domain/dest.ts';
 	import type { Item } from '#lib/domain/types.ts';
 	import { day, eur, fmt, maps, u8 } from '#lib/domain/util.ts';
@@ -79,7 +79,7 @@
 			>
 		</div>
 		{#key d.s}
-			<div class="hero"><CityPhoto query={{ name: c.n, country: countryLabel(c), lat: c.lat, lon: c.lon }} alt={c.n} ratio="21 / 8" /></div>
+			<div class="hero"><CityPhoto query={{ name: c.n, file: PHOTO[d.s], country: countryLabel(c), lat: c.lat, lon: c.lon }} alt={c.n} ratio="21 / 8" /></div>
 		{/key}
 		<h3>{d.fly ? 'In viaggio verso ' + c.n : d.tema || c.n}</h3>
 		<p class="soft sm" style="margin-bottom:16px">{d.tema ? c.n + ' · ' : ''}{facts}</p>

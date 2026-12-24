@@ -92,3 +92,35 @@ export const KN: Record<string, string> = { v: 'Da visitare', r: 'A tavola', e: 
 
 /** Titoli Wikipedia non deducibili dal nome mostrato (per le foto) */
 export const WIKI: Record<string, string> = { cusco: 'Cusco', cartagena: 'Cartagena de Indias', queenstown: 'Queenstown (Nuova Zelanda)', messico: 'Città del Messico' };
+
+/** Foto simbolo delle mete curate (file su Wikimedia Commons), scelte perché riconoscibili a colpo d'occhio */
+export const PHOTO: Record<string, string> = {
+	tokyo: 'Tokyo Shibuya Scramble Crossing 2018-10-09.jpg',
+	santorini: '1000 Three domes of Oia in Santorini Photo by Giles Laurent.jpg',
+	marrakech: 'Jemaa el-Fnaa.jpg',
+	newyork: 'View of Empire State Building from Rockefeller Center New York City dllu (cropped).jpg',
+	bali: 'Brantan Bali Pura-Ulun-Danu-Bratan-01.jpg',
+	cusco: '80 - Machu Picchu - Juin 2009 - edit.jpg',
+	reykjavik: 'Hallgrimskirkja Reykjavik.jpg',
+	sydney: 'Sydney Opera House and Harbour Bridge Dusk (2) 2019-06-21.jpg',
+	kyoto: 'Kinkaku-ji the Golden Temple in Kyoto overlooking the lake - high rez.JPG',
+	lisbona: 'Belém Tower in Lisbon, Portugal.jpg',
+	parigi: 'Tour Eiffel Wikimedia Commons.jpg',
+	londra: 'Tower Bridge from Shad Thames.jpg',
+	istanbul: 'Hagia Sophia Mars 2013.jpg',
+	petra: 'Al Khazneh Petra edit 2.jpg',
+	dubai: 'Dubai Skyline mit Burj Khalifa (18241030269).jpg',
+	jaipur: 'Hawa Mahal 2011.jpg',
+	bangkok: 'Wat Arun, Bangkok, Thailand.jpg',
+	hanoi: 'Turtle Tower, Hanoi, Vietnam, 20240204 1318 5757.jpg',
+	capetown: 'Table Mountain DanieVDM.jpg',
+	zanzibar: 'Dhow boat Zanzibar.jpg',
+	cairo: 'All Gizah Pyramids.jpg',
+	sanfrancisco: 'Golden Gate Bridge as seen from Battery East.jpg',
+	messico: 'Palacio de Bellas Artes, Mexico City.jpg',
+	cartagena: 'Cartagena, Colombia (5049256137).jpg',
+	rio: 'Cristo Redentor - Rio de Janeiro, Brasil.jpg',
+	buenosaires: 'Buenos Aires Obelisk-20110509-RM-104316.jpg',
+	queenstown: 'Queenstown, New Zealand.jpg',
+	borabora: 'Bora Bora (16542797633).jpg'
+};
