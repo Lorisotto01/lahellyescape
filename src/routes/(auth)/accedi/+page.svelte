@@ -2,7 +2,7 @@
 	// Accesso con email e password o con Google; dopo l'accesso torna alla pagina da cui si veniva (?next=)
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { authError, redirect } from '#lib/auth.ts';
+	import { AFTER_LOGIN, authError, returnTo } from '#lib/auth.ts';
 	import PasswordField from '#lib/components/PasswordField.svelte';
 	import { safeNext } from '#lib/nav.ts';
 	import { supabase } from '#lib/services/supabase.ts';
@@ -18,7 +18,9 @@
 	const db = supabase();
 
 	$effect(() => {
-		if (app.user) goto(next, { replaceState: true });
+		if (!app.user) return;
+		returnTo.take(); // già collegati qui: niente ritorno in sospeso
+		goto(next, { replaceState: true });
 	});
 
 	async function submit(e: SubmitEvent) {
@@ -33,7 +35,8 @@
 	}
 	async function google() {
 		if (!db) return;
-		const { error } = await db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: redirect(next) } });
+		returnTo.set(next);
+		const { error } = await db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: AFTER_LOGIN } });
 		if (error) msg = 'Accesso con Google non disponibile.';
 	}
 </script>

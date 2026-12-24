@@ -17,8 +17,32 @@ const ERR: Record<string, string> = {
 
 export const authError = (e: { code?: string } | null | undefined, fallback: string) => (e ? (ERR[e.code ?? ''] ?? fallback) : '');
 
-/** Indirizzi a cui Supabase rimanda dopo i link nelle email (vanno autorizzati in Supabase → Authentication → URL) */
-export const redirect = (path: string) => PUBLIC_SITE_URL.replace(/\/$/, '') + path;
+// Indirizzi a cui Supabase rimanda dopo i link nelle email e l'accesso con Google.
+// Il progetto Supabase è condiviso: sono solo questi due, autorizzati uno per uno in Authentication → URL Configuration.
+const site = PUBLIC_SITE_URL.replace(/\/$/, '');
+export const AFTER_LOGIN = site + '/viaggi';
+export const AFTER_RESET = site + '/nuova-password';
+
+// Pagina da cui si era partiti: si ricorda qui (un'ora al massimo) e /viaggi la riapre dopo il ritorno da email o Google
+const NEXT = 'lahelly-next';
+export const returnTo = {
+	set(path: string) {
+		try {
+			if (path !== '/viaggi') localStorage.setItem(NEXT, JSON.stringify({ path, at: Date.now() }));
+		} catch {
+			/* storage non disponibile */
+		}
+	},
+	take(): string | null {
+		try {
+			const v = JSON.parse(localStorage.getItem(NEXT) || 'null') as { path: string; at: number } | null;
+			localStorage.removeItem(NEXT);
+			return v && Date.now() - v.at < 3600e3 ? v.path : null;
+		} catch {
+			return null;
+		}
+	}
+};
 
 /** Robustezza indicativa della password, da 0 a 4 */
 export function strength(p: string) {

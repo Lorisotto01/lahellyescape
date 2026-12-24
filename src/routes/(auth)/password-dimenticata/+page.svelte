@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Recupero password: Supabase manda un link che apre /nuova-password
-	import { authError, redirect } from '#lib/auth.ts';
+	import { AFTER_RESET, authError } from '#lib/auth.ts';
 	import { supabase } from '#lib/services/supabase.ts';
 
 	let email = $state('');
@@ -14,7 +14,7 @@
 		if (!db || busy) return;
 		busy = true;
 		msg = '';
-		const { error } = await db.auth.resetPasswordForEmail(email.trim(), { redirectTo: redirect('/nuova-password') });
+		const { error } = await db.auth.resetPasswordForEmail(email.trim(), { redirectTo: AFTER_RESET });
 		busy = false;
 		// stessa risposta che l'indirizzo esista o no: non si rivela chi è registrato
 		if (error && error.code !== 'user_not_found') msg = authError(error, 'Invio non riuscito: riprova tra poco.');

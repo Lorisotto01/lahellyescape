@@ -2,7 +2,7 @@
 	// Registrazione: nome, email, password con indicatore di robustezza, consenso all'informativa
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { authError, pendingEmail, redirect } from '#lib/auth.ts';
+	import { AFTER_LOGIN, authError, pendingEmail, returnTo } from '#lib/auth.ts';
 	import PasswordField from '#lib/components/PasswordField.svelte';
 	import { safeNext } from '#lib/nav.ts';
 	import { supabase } from '#lib/services/supabase.ts';
@@ -18,7 +18,9 @@
 	const db = supabase();
 
 	$effect(() => {
-		if (app.user) goto(next, { replaceState: true });
+		if (!app.user) return;
+		returnTo.take(); // già collegati qui: niente ritorno in sospeso
+		goto(next, { replaceState: true });
 	});
 
 	async function submit(e: SubmitEvent) {
@@ -28,10 +30,11 @@
 		if (password.length < 8) return void (msg = authError({ code: 'weak_password' }, ''));
 		if (!ok) return void (msg = 'Per registrarti serve accettare l’informativa sulla privacy.');
 		busy = true;
+		returnTo.set(next);
 		const { data, error } = await db.auth.signUp({
 			email: email.trim(),
 			password,
-			options: { emailRedirectTo: redirect(next), data: { display_name: name.trim().slice(0, 80) } }
+			options: { emailRedirectTo: AFTER_LOGIN, data: { display_name: name.trim().slice(0, 80) } }
 		});
 		busy = false;
 		if (error) return void (msg = authError(error, 'Registrazione non riuscita: riprova.'));

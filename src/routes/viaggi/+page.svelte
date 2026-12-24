@@ -1,7 +1,8 @@
 <script lang="ts">
 	// Area utente: itinerari generati e approvati, export PDF e Word (B6)
 	import { goto } from '$app/navigation';
-	import { loginHref, tripHref } from '#lib/nav.ts';
+	import { returnTo } from '#lib/auth.ts';
+	import { loginHref, safeNext, tripHref } from '#lib/nav.ts';
 	import { STYLE_NAMES } from '#lib/data/destinations.ts';
 	import { day, eur, fmt, g$ } from '#lib/domain/util.ts';
 	import { download, fileName, tripDocx } from '#lib/export/docx.ts';
@@ -10,6 +11,13 @@
 	import { app } from '#lib/stores/app.svelte.ts';
 	import { toast } from '#lib/stores/toast.svelte.ts';
 	import type { Trip } from '#lib/domain/types.ts';
+
+	// ritorno da conferma email o Google: si riapre la pagina da cui si era partiti
+	$effect(() => {
+		if (!app.user) return;
+		const back = returnTo.take();
+		if (back) goto(safeNext(back), { replaceState: true });
+	});
 
 	let filter = $state<'tutti' | 'approvato' | 'generato'>('tutti');
 	const mine = $derived(app.trips.filter((t) => t.id !== app.sample && (filter === 'tutti' || (filter === 'approvato' ? t.status === 'approvato' : t.status !== 'approvato'))));

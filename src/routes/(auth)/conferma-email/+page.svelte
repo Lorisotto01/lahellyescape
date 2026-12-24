@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Dopo la registrazione: controlla la posta, con la possibilità di farsi rimandare il link
 	import { onDestroy } from 'svelte';
-	import { authError, pendingEmail, redirect } from '#lib/auth.ts';
+	import { AFTER_LOGIN, authError, pendingEmail } from '#lib/auth.ts';
 	import { supabase } from '#lib/services/supabase.ts';
 
 	const email = pendingEmail.get();
@@ -13,7 +13,7 @@
 	async function resend() {
 		const db = supabase();
 		if (!db || !email || wait) return;
-		const { error } = await db.auth.resend({ type: 'signup', email, options: { emailRedirectTo: redirect('/viaggi') } });
+		const { error } = await db.auth.resend({ type: 'signup', email, options: { emailRedirectTo: AFTER_LOGIN } });
 		msg = error ? authError(error, 'Invio non riuscito: riprova tra poco.') : 'Fatto: ti abbiamo rimandato il link.';
 		wait = 60;
 		clearInterval(timer);
