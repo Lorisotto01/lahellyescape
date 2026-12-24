@@ -4,6 +4,14 @@
 	import { onMount } from 'svelte';
 	import { landing } from '#lib/stores/landing.svelte.ts';
 
+	/** Scenografia dell'atterraggio: 'miami' (spiaggia e Art Déco) o 'sanfrancisco' (Golden Gate) */
+	let { theme = 'miami' }: { theme?: 'miami' | 'sanfrancisco' } = $props();
+	// sfondo mostrato mentre la scena 3D carica, con i colori del cielo del tema
+	const BACKDROP: Record<string, string> = {
+		miami: 'linear-gradient(#3f86c6,#f58fb0 45%,#ffd9b8 61%,#4f9d69 61.2%)',
+		sanfrancisco: 'linear-gradient(#5a78b4,#f2a08c 45%,#ffe0ae 61%,#6f8f55 61.2%)'
+	};
+
 	const LOAD_TIMEOUT = 4000; // ms: oltre, si entra direttamente nel sito
 
 	let el: HTMLDivElement;
@@ -46,11 +54,19 @@
 		root().style.overflow = 'hidden';
 		loadTimer = setTimeout(skip, LOAD_TIMEOUT);
 
+		// canvas nuovo a ogni avvio: quello precedente ha il contesto WebGL rilasciato (forceContextLoss)
+		if (!loading && canvas.dataset.used) {
+			const fresh = canvas.cloneNode(false) as HTMLCanvasElement;
+			delete fresh.dataset.used;
+			canvas.replaceWith(fresh);
+			canvas = fresh;
+		}
+		canvas.dataset.used = '1';
 		const lowPower = matchMedia('(max-width: 700px)').matches || (navigator.hardwareConcurrency || 8) <= 4;
 		// il font va caricato prima di disegnare la scritta sulla fusoliera
 		loading ||= Promise.all([import('three'), import('#lib/landing/scene.js'), document.fonts.load('500 150px "Bodoni Moda"').catch(() => {})]).then(([THREE, mod]) => {
 			duration = mod.DURATION;
-			return mod.createScene(THREE, canvas, { lowPower }) as Scene;
+			return mod.createScene(THREE, canvas, { lowPower, theme }) as Scene;
 		});
 		loading
 			.then((s) => {
@@ -122,7 +138,7 @@
 	});
 </script>
 
-<div id="landing" bind:this={el} role="img" aria-label="Un aereo LaHellyEscape atterra al tramonto">
+<div id="landing" bind:this={el} role="img" aria-label="Un aereo LaHellyEscape atterra sul lungomare al tramonto" data-scene={theme} style:background={BACKDROP[theme]}>
 	<canvas bind:this={canvas} aria-hidden="true"></canvas>
 	<div class="l-br" aria-hidden="true">LaHellyEscape</div>
 	<button id="l-skip" type="button" onclick={skip}>Salta</button>

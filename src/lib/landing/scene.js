@@ -1,7 +1,8 @@
-// @ts-nocheck — codice Three.js portato 1:1 da legacy/landing3d.js (non tipizzato)
-// Scena 3D dell'apertura: atterraggio procedurale con Three.js (nessun modello esterno).
-// Portata da legacy/landing3d.js (allegato al task «Trasformarla in WebApp»): la geometria e
-// l'animazione sono invariate; aggiunte dispose() e qualità adattiva per i dispositivi deboli.
+// @ts-nocheck — codice Three.js portato da legacy/landing3d-v2.js (non tipizzato)
+// Scena 3D dell'apertura: atterraggio procedurale con Three.js (nessun modello esterno), con la scenografia
+// di scenery.js (mare, spiaggia, palme, città). Geometria e animazione invariate rispetto ai file forniti;
+// aggiunte dispose(), qualità adattiva per i dispositivi deboli e ombre compatibili con three r18x.
+import { createScenery } from './scenery.js';
 
 /** Livrea: cambia qui colori e nome */
 export const LIVERY = {
@@ -17,7 +18,7 @@ export const TOUCHDOWN = 2.8;
 /**
  * @param {typeof import('three')} THREE
  * @param {HTMLCanvasElement} canvas
- * @param {{ lowPower?: boolean }} [opts]
+ * @param {{ lowPower?: boolean, theme?: string }} [opts]
  * @returns {{ render: (t: number) => void, dispose: () => void }}
  */
 export function createScene(THREE, canvas, opts = {}) {
@@ -30,7 +31,7 @@ export function createScene(THREE, canvas, opts = {}) {
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog('#f0c0c0', 350, 1400);
-  const camera = new THREE.PerspectiveCamera(35, 1, 1, 4000);
+  const camera = new THREE.PerspectiveCamera(35, 1, 2, 5000);
 
   /* ---------- helper ---------- */
   const mat = (color, o = {}) =>
@@ -59,21 +60,6 @@ export function createScene(THREE, canvas, opts = {}) {
   const dark = mat('#241019', { roughness: 0.8 });
 
   /* ---------- cielo, sole, nuvole ---------- */
-  const sky = new THREE.Mesh(
-    new THREE.SphereGeometry(2500, 32, 16),
-    new THREE.ShaderMaterial({
-      side: THREE.BackSide, depthWrite: false, fog: false,
-      vertexShader: 'varying float h; void main(){ h = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-      fragmentShader: `varying float h;
-        void main(){
-          vec3 low = vec3(.985,.86,.80), mid = vec3(.90,.62,.70), top = vec3(.55,.27,.45);
-          vec3 c = mix(low, mid, smoothstep(0.0, 0.14, h));
-          gl_FragColor = vec4(mix(c, top, smoothstep(0.12, 0.55, h)), 1.0);
-        }`
-    })
-  );
-  scene.add(sky);
-
   const soft = texture(128, 128, g => {
     const r = g.createRadialGradient(64, 64, 4, 64, 64, 62);
     r.addColorStop(0, 'rgba(255,255,255,1)');
@@ -86,13 +72,6 @@ export function createScene(THREE, canvas, opts = {}) {
     s.scale.set(sx, sy, 1); s.position.set(x, y, z); scene.add(s);
     return s;
   };
-  const sun = sprite('#ffe2ae', 1, 260, 260, -420, 70, -900);
-  sprite('#fff3d6', 1, 110, 110, -420, 70, -899);
-  for (let i = 0; i < 16; i++) {
-    sprite('#ffe9ea', 0.45, 170 + (i % 4) * 50, 30 + (i % 3) * 10,
-      -900 + i * 120, 90 + ((i * 47) % 110), -700 - (i % 5) * 40);
-  }
-
   /* ---------- luci ---------- */
   scene.add(new THREE.HemisphereLight('#ffe8ee', '#5b2a40', 1.7));
   const key = new THREE.DirectionalLight('#ffd9b0', 2.4);
@@ -108,7 +87,6 @@ export function createScene(THREE, canvas, opts = {}) {
     scene.add(m);
     return m;
   };
-  flat(6000, 3000, mat('#8a3a5c', { roughness: 1 }), -0.1);
   flat(3000, 44, mat('#4a2234', { roughness: 0.9 }), 0);
   const paint = new THREE.MeshStandardMaterial({ color: '#fbe6d3', roughness: 0.8 });
   const lamp = new THREE.MeshBasicMaterial({ color: '#ffd68a' });
@@ -121,13 +99,8 @@ export function createScene(THREE, canvas, opts = {}) {
       l.position.set(x, 0.4, z); scene.add(l);
     }
   }
-  const city = mat('#b56a86', { roughness: 1 });
-  for (let i = 0; i < 150; i++) {
-    const h = 8 + ((i * 37) % 31) + (i % 19 === 0 ? 45 : 0);
-    const b = new THREE.Mesh(new THREE.BoxGeometry(7 + (i % 5) * 2, h, 8), city);
-    b.position.set(-900 + i * 12, h / 2, -420 - ((i * 53) % 90));
-    scene.add(b);
-  }
+  const scenery = createScenery(THREE, scene, { texture, soft, renderer, theme: opts.theme });
+  scene.fog.color.set(scenery.fog);
 
   /* ---------- aereo ---------- */
   const plane = new THREE.Group();     // posizione
@@ -396,18 +369,18 @@ export function createScene(THREE, canvas, opts = {}) {
     const dist = Math.max(95, half / (Math.tan(M.degToRad(camera.fov / 2)) * camera.aspect));
     const turn = smooth(0.3, 5.2, t);
     const azimuth = M.degToRad(M.lerp(48, 12, turn));
-    target.set(x, 6 + alt * 0.75 + dist * 0.07, 0);
+    target.set(x, 6 + alt * 0.75 + dist * (portrait ? 0.11 : 0.06), 0);
     camera.position.set(
       x + dist * Math.sin(azimuth),
-      target.y + dist * M.lerp(0.02, 0.07, turn),
+      target.y + dist * M.lerp(0.06, 0.11, turn),
       dist * Math.cos(azimuth));
     camera.lookAt(target);
 
-    sky.position.copy(camera.position);
+    scenery.update(t, camera);
     key.position.set(x - 40, 90, 70);
     key.target.position.set(x, 0, 0);
-    scene.fog.near = dist + 250;
-    scene.fog.far = dist + 1300;
+    scene.fog.near = dist + 420;
+    scene.fog.far = dist + 1700;
     renderer.render(scene, camera);
   }
 
