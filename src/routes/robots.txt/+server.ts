@@ -5,6 +5,6 @@ export const prerender = true;
 
 export function GET() {
 	const site = PUBLIC_SITE_URL.replace(/\/$/, '');
-	const body = ['User-agent: *', 'Allow: /', 'Disallow: /api/', 'Disallow: /viaggio', 'Disallow: /viaggi', 'Disallow: /profilo', 'Disallow: /nuova-password', 'Disallow: /conferma-email', '', `Sitemap: ${site}/sitemap.xml`, ''].join('\n');
+	const body = ['User-agent: *', 'Allow: /', 'Disallow: /api/', 'Disallow: /viaggio', 'Disallow: /viaggi', 'Disallow: /profilo', 'Disallow: /redazione', 'Disallow: /nuova-password', 'Disallow: /conferma-email', '', `Sitemap: ${site}/sitemap.xml`, ''].join('\n');
 	return new Response(body, { headers: { 'content-type': 'text/plain; charset=utf-8' } });
 }

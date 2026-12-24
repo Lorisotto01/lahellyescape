@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { art } from '#lib/components/art.ts';
 	import CityPhoto from '#lib/components/CityPhoto.svelte';
+	import ExperienceCard from '#lib/components/ExperienceCard.svelte';
 	import { D, MESI, MULT, RIST, PHOTO, STYLE_NAMES, WIKI } from '#lib/data/destinations.ts';
 	import { LODGING_SHARE } from '#lib/domain/budget.ts';
 	import { eur } from '#lib/domain/util.ts';
@@ -81,6 +82,15 @@
 		{/if}
 	</section>
 
+	{#if data.tried.length}
+		<section class="band tried">
+			<h2>Provati da noi a {d.n}</h2>
+			<div class="tgrid">
+				{#each data.tried as e (e.id)}<ExperienceCard {e} />{/each}
+			</div>
+		</section>
+	{/if}
+
 	<section class="band end">
 		<h2>Ti piace {d.n}?</h2>
 		<p class="soft">Dimmi il budget e preparo il viaggio giorno per giorno, voli e alloggio compresi.</p>
@@ -107,6 +117,7 @@
 	.lists ul{list-style:none;margin:0 0 10px;padding:0}
 	.lists li{display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);padding:12px 0}
 	.lists li small{display:block;color:var(--soft);font-size:14px}.lists li b{font-weight:500;white-space:nowrap}
+	.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:clamp(20px,3vw,36px)}
 	.end{text-align:center;display:grid;justify-items:center;gap:16px}
 	@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}.hero :global(.media){order:-1}}
 	@media(max-width:460px){.mon{grid-template-columns:repeat(4,1fr)}.price{grid-template-columns:1fr}}
