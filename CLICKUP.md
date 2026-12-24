@@ -82,6 +82,10 @@ Legenda: ⬜ da fare · 🟨 in corso · ✅ fatto · ⛔ bloccato (motivo)
 | B8 · Job aggiornamento prezzi | ✅ | Edge Function + pg_cron ogni 2 giorni; Travelpayouts facoltativo (endpoint da verificare con token) |
 
 ## Decisioni prese
+- 2026-12-24 · Budget = solo voli (o treni) + alloggio; cibo, trasporti sul posto, attività ed extra stimati «a parte». `fitBudget` abbassa solo la fascia dell'alloggio.
+- 2026-12-24 · Foto delle città da Wikidata (P18) + Commons con controllo coordinate; corretta la verifica dell'host delle miniature (`thumb.wikimedia.org`). Foto anche nei risultati di ricerca e in testa alla scheda del giorno.
+- 2026-12-24 · Nuova apertura con scenografia (lungomare, palme, mare, skyline; temi `miami`/`sanfrancisco`). Palme e strada allontanate dalla pista: le ali non attraversano più le chiome. Corretto il replay (canvas nuovo a ogni avvio dopo il rilascio del contesto WebGL).
+- 2026-12-24 · «Pensaci tu» considera tutte le città reali (CSV, per popolazione) e non solo le 28 curate: con budget bassi propone mete vicine raggiungibili in treno (es. 200 €, 1 notte, 2 persone da Roma → Napoli in Zaino in spalla). Corretti il conteggio delle notti (giorni − 1) e il costo di treni/bus (6 € + 0,06 €/km a tratta).
 - 2026-12-23 · DB condiviso con altri schemi: `supabase db push` bloccato dallo storico degli altri progetti. Migration di `lahelly` applicate con `npm run db:migrate` (storico in `lahelly.schema_migrations`), senza toccare `supabase_migrations`.
 - 2026-12-23 · Indicatore World Bank `PA.NUS.PPPC.RF` non più disponibile: livello prezzi = PPP consumi privati / cambio.
 - 2026-12-23 · **Tutto gratuito**: tolta la Claude API. Luoghi, ristoranti e orari da OpenStreetMap (Overpass, cache 30 giorni); orari verificati con `opening_hours`.
