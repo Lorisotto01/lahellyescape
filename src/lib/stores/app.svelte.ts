@@ -42,6 +42,8 @@ class AppState {
 	di = $state(0);
 	ed = $state(-1);
 	gen = $state<Gen | null>(null);
+	/** rifinitura AI in corso (titoli e consigli): serve alla UI per l'animazione di attesa */
+	refining = $state<{ id: string; city: string; done: number; tot: number } | null>(null);
 	mode = $state<SaveMode>('wait');
 	costs = $state.raw<CostData>(EMPTY_COSTS);
 	user = $state<User | null>(null);
@@ -699,10 +701,20 @@ class AppState {
 
 	/** Rifinitura facoltativa: titoli e consigli. In caso di errore il programma resta com'è, senza avvisi */
 	async #refine(t: Trip, days: Day[]) {
+		this.refining = { id: t.id, city: inf(t, days[0].s).n, done: 0, tot: days.length };
+		try {
+			await this.#refineAll(t, days);
+		} finally {
+			this.refining = null;
+		}
+	}
+
+	async #refineAll(t: Trip, days: Day[]) {
 		for (let i = 0; i < days.length; i += 3) {
 			const part = days.slice(i, i + 3);
 			const city = inf(t, part[0].s).n;
 			const same = part.filter((d) => d.s === part[0].s);
+			if (this.refining) Object.assign(this.refining, { city });
 			try {
 				const r = await this.ai.refine({
 					city,
@@ -721,6 +733,7 @@ class AppState {
 					});
 				});
 				this.save(live);
+				if (this.refining) this.refining.done = Math.min(this.refining.tot, i + part.length);
 			} catch {
 				return; // AI non configurata, non collegati o limite gratuito: va bene così
 			}

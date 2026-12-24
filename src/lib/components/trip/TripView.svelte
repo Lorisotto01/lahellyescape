@@ -7,6 +7,7 @@
 	import { itineraryText } from '#lib/export/text.ts';
 	import { app, type Tab } from '#lib/stores/app.svelte.ts';
 	import { toast } from '#lib/stores/toast.svelte.ts';
+	import AiThinking from './AiThinking.svelte';
 	import BookPane from './BookPane.svelte';
 	import BudgetPane from './BudgetPane.svelte';
 	import DayPane from './DayPane.svelte';
@@ -76,6 +77,7 @@
 			<button type="button" onclick={() => app.stopGen()}>Ferma</button>
 		</div>
 	{/if}
+	{#if app.refining?.id === t.id}<AiThinking city={app.refining.city} done={app.refining.done} tot={app.refining.tot} />{/if}
 	<nav id="tabs" aria-label="Sezioni del viaggio">
 		{#each TABS as [i, n] (i)}<a href={tripHref(t.id, i)} aria-current={i === app.tab ? 'page' : undefined} data-sveltekit-noscroll>{n}</a>{/each}
 	</nav>
