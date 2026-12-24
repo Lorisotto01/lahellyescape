@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Area utente: itinerari generati e approvati, export PDF e Word (B6)
 	import { goto } from '$app/navigation';
+	import { loginHref, tripHref } from '#lib/nav.ts';
 	import { STYLE_NAMES } from '#lib/data/destinations.ts';
 	import { day, eur, fmt, g$ } from '#lib/domain/util.ts';
 	import { download, fileName, tripDocx } from '#lib/export/docx.ts';
@@ -15,8 +16,7 @@
 
 	function open(t: Trip) {
 		app.select(t.id);
-		app.tab = 'giorni';
-		goto('/#viaggio');
+		goto(tripHref(t.id, 'giorni'));
 	}
 	function approve(t: Trip, on: boolean) {
 		app.select(t.id);
@@ -35,15 +35,15 @@
 	}
 </script>
 
-<svelte:head><title>I miei viaggi · LaHellyEscape</title></svelte:head>
+<svelte:head><title>I miei viaggi · LaHellyEscape</title><meta name="robots" content="noindex" /></svelte:head>
 
 <section class="band area">
 	<div class="row head">
 		<h1>I miei viaggi</h1>
 		{#if app.user}
-			<span class="soft">{app.user.email}</span><button type="button" onclick={logout}>Esci</button>
+			<a class="btn" href="/pianifica">Nuovo viaggio</a><a class="btn" href="/profilo">Profilo</a><button type="button" onclick={logout}>Esci</button>
 		{:else if supabaseConfigured()}
-			<a class="btn go" href="/accedi">Accedi o registrati</a>
+			<a class="btn go" href={loginHref('/viaggi')}>Accedi o registrati</a>
 		{/if}
 	</div>
 	{#if !app.user}
@@ -76,7 +76,7 @@
 				</div>
 			</article>
 		{:else}
-			<p>Nessun viaggio {filter === 'approvato' ? 'approvato' : filter === 'generato' ? 'da approvare' : 'ancora'}: <a href="/#top">creane uno</a>.</p>
+			<p>Nessun viaggio {filter === 'approvato' ? 'approvato' : filter === 'generato' ? 'da approvare' : 'ancora'}: <a href="/pianifica">creane uno</a>.</p>
 		{/each}
 	</div>
 </section>

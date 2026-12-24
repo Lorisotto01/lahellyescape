@@ -122,7 +122,7 @@
 				{:else}
 					<div class="lk" style="grid-column:2/-1">
 						{#if a.k === 't'}
-							<button type="button" onclick={() => (app.tab = 'prenota')}>Voli e hotel</button>
+							<button type="button" onclick={() => app.go('prenota')}>Voli e hotel</button>
 						{:else}
 							<a href={where(a)} target="_blank" rel="noopener">{a.g ? 'Scegli sulla mappa' : 'Mappa'}</a>{#if a.src}<a href={a.src} target="_blank" rel="noopener">Sito ufficiale</a>{/if}<button type="button" onclick={() => app.swap(k)}>Cambia</button>
 						{/if}
