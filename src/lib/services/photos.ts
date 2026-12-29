@@ -1,9 +1,9 @@
 // Foto reali delle città da Wikidata (proprietà P18 «immagine») + Wikimedia Commons, con autore e licenza.
 // Controllo sulle coordinate (P625) per evitare omonimi (es. «Porto» inteso come scalo marittimo).
 export type Photo = { thumb: string; page: string; author: string; license: string };
-export type PhotoQuery = { name: string; alt?: string; country?: string; lat?: number | null; lon?: number | null; title?: string };
+export type PhotoQuery = { name: string; alt?: string; country?: string; lat?: number | null; lon?: number | null; title?: string; /** file Commons scelto a mano, provato per primo */ file?: string };
 
-const KEY = 'lahelly-foto-v3';
+const KEY = 'lahelly-foto-v4';
 const TTL = 1000 * 60 * 60 * 24 * 14; // 14 giorni
 const MAX_KM = 40;
 type Cache = Record<string, { at: number; p: Photo | null }>;
@@ -87,12 +87,20 @@ async function fromTitle(title: string, lang: string, q: PhotoQuery): Promise<Ph
 
 /** Foto di una città: titolo indicato o nome, poi «Nome (Paese)», poi il nome inglese */
 export function cityPhoto(q: PhotoQuery): Promise<Photo | null> {
-	const key = [q.title ?? q.name, q.country ?? '', q.lat?.toFixed(1) ?? '', q.lon?.toFixed(1) ?? ''].join('|');
+	const key = [q.file ?? '', q.title ?? q.name, q.country ?? '', q.lat?.toFixed(1) ?? '', q.lon?.toFixed(1) ?? ''].join('|');
 	const c = readCache()[key];
 	if (c && Date.now() - c.at < TTL) return Promise.resolve(c.p);
 	let p = inflight.get(key);
 	if (!p) {
 		p = (async () => {
+			if (q.file) {
+				try {
+					const r = await commons(q.file);
+					if (r) return r;
+				} catch {
+					/* file non raggiungibile: si passa alla ricerca */
+				}
+			}
 			const tries: [string, string][] = [[q.title ?? q.name, 'it']];
 			if (q.country) tries.push([`${q.name} (${q.country})`, 'it']);
 			if (q.alt) tries.push([q.alt, 'en']);

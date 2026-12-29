@@ -53,6 +53,14 @@ npm run dev
   (`AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL`). Se non configurata, il sito funziona uguale.
   Il piano gratuito di **Gemini non è utilizzabile** per un sito rivolto a utenti UE/UK/CH (termini Google): controlla i termini del provider scelto.
 
+## «Provati da noi» e redazione
+
+- Pagine pubbliche: `/provati` (road trip, ristoranti, posti visitati con voto e foto) e `/provati/<slug>`; le voci legate a una meta compaiono anche nella sua pagina.
+- Area riservata: `/redazione`. Scrive solo un account con **email confermata `@lahellyescape.it`**: lo decide il database (`lahelly.is_editor()`, RLS su `lahelly.experiences` e sul bucket `lahelly-photos`), non l'interfaccia.
+- Prerequisiti: migration `20261224120000_lahelly_experiences` applicata (`npm run db:migrate`) e «Confirm email» attivo in Supabase (Authentication → Sign In / Providers → Email).
+- Attenzione: ogni registrazione `@lahellyescape.it` confermata diventa redattore. Inoltra solo gli indirizzi reali (niente catch-all) e non confermare registrazioni che non hai fatto tu.
+- Foto: ridimensionate nel browser (1600 px, WebP) e caricate nel bucket pubblico `lahelly-photos`, massimo 12 per voce.
+
 ## Struttura
 
 ```

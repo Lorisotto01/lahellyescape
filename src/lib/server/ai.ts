@@ -46,9 +46,11 @@ export async function refine(r: z.infer<typeof RefineIn>, signal?: AbortSignal):
 					{ role: 'user', content: user }
 				],
 				response_format: { type: 'json_object' },
-				max_tokens: 2000
+				// spazio per il ragionamento dei modelli che pensano prima di rispondere
+				max_tokens: 6000
 			}),
-			signal: signal ?? AbortSignal.timeout(30000)
+			// sotto il limite di 60 s delle funzioni Netlify
+			signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(55000)]) : AbortSignal.timeout(55000)
 		});
 	} catch {
 		throw new AiError('upstream', 'AI non raggiungibile');

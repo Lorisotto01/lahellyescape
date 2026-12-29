@@ -17,7 +17,7 @@
 		</p>
 	</div>
 	<div class="row legal">
-		<p class="sm"><a href="/privacy">Privacy e cookie</a> · Luoghi e orari © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">contributori OpenStreetMap</a></p>
+		<p class="sm"><a href="/provati">Provati da noi</a> · <a href="/privacy">Privacy e cookie</a> · Luoghi e orari © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">contributori OpenStreetMap</a></p>
 		<p class="sm">
 			powered by <a href={PUBLIC_POWERED_BY_URL} target="_blank" rel="noopener">sottolab</a>
 		</p>

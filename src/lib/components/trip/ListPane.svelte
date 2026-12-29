@@ -22,8 +22,7 @@
 	const where = (a: Item, c: ReturnType<typeof inf>) => maps(a.g ? a.q || a.x : a.x, [a.g ? '' : a.z, c.n, countryLabel(c)].filter(Boolean).join(', '));
 	const jump = (i: number) => {
 		app.setDay(i);
-		app.tab = 'giorni';
-		document.getElementById('viaggio')?.scrollIntoView();
+		app.go('giorni').then(() => document.getElementById('viaggio')?.scrollIntoView());
 	};
 </script>
 
